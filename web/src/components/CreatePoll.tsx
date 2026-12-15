@@ -1,8 +1,12 @@
 "use client";
-import { POLLIS_ADDRESS, POLLIS_ABI } from "@/lib/contract";
-import { useMemo, useState } from "react";
-import { useWriteContract, useWaitForTransactionReceipt } from "wagmi";
-import { decodeEventLog, type AbiEvent } from "viem";
+import { useId, useState } from "react";
+import { useWriteContract } from "wagmi";
+import { useQueryClient } from "@tanstack/react-query";
+import { parseEventLogs } from "viem";
+import { MAX_QUESTION_BYTES, POLLIS_ABI, pollisContract } from "@/lib/contract";
+import { invalidatePollisQueries } from "@/lib/queries";
+import { utf8Length } from "@/lib/utf8";
+import { useContractTx } from "@/hooks/useContractTx";
 import styles from "../styles/CreatePoll.module.css";
 
 const DURATION_OPTIONS = [
@@ -12,114 +16,142 @@ const DURATION_OPTIONS = [
   { label: "1 week", value: 604800 },
 ];
 
-const POLL_CREATED_EVENT = POLLIS_ABI.find(
-  (x) => "name" in x && x.name === "PollCreated",
-) as AbiEvent | undefined;
+type CreatedPoll = { id: number | null; isUnlisted: boolean };
+
+function pollUrl(id: number) {
+  // Keep the current path so the link also works when hosted in a sub-folder.
+  const { origin, pathname } = window.location;
+  return `${origin}${pathname}?poll=${id}`;
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Clipboard API is unavailable on insecure origins / older browsers.
+    return false;
+  }
+}
 
 export default function CreatePoll() {
+  const ids = { question: useId(), duration: useId(), counter: useId() };
   const [question, setQuestion] = useState("");
   const [duration, setDuration] = useState(86400);
   const [isUnlisted, setIsUnlisted] = useState(false);
+  const [created, setCreated] = useState<CreatedPoll | null>(null);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
 
-  const {
-    writeContract,
-    data: hash,
-    isPending,
-    error: writeError,
-  } = useWriteContract();
+  const queryClient = useQueryClient();
+  const { writeContractAsync } = useWriteContract();
+  const tx = useContractTx();
 
-  const {
-    isLoading: isConfirming,
-    isSuccess,
-    data: receipt,
-    error: receiptError,
-  } = useWaitForTransactionReceipt({ hash });
+  const trimmed = question.trim();
+  const bytes = utf8Length(trimmed);
+  const tooLong = bytes > MAX_QUESTION_BYTES;
+  const canSubmit = trimmed.length > 0 && !tooLong && !tx.isBusy;
 
-  const handleCreate = () => {
-    if (!question.trim()) return;
-    writeContract({
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canSubmit) return;
+    setCreated(null);
+    setCopyState("idle");
+
+    // Snapshot the settings so later toggling doesn't change the result box.
+    const submittedUnlisted = isUnlisted;
+    const receipt = await tx.run(
+      () =>
+        writeContractAsync({
+          ...pollisContract,
+          functionName: "createPoll",
+          args: [trimmed, BigInt(duration), submittedUnlisted],
+        }),
+      () => invalidatePollisQueries(queryClient),
+    );
+    if (!receipt) return;
+
+    const [event] = parseEventLogs({
       abi: POLLIS_ABI,
-      address: POLLIS_ADDRESS,
-      functionName: "createPoll",
-      args: [question, BigInt(duration), isUnlisted],
+      eventName: "PollCreated",
+      logs: receipt.logs,
     });
+    setCreated({
+      id: event ? Number(event.args.pollID) : null,
+      isUnlisted: submittedUnlisted,
+    });
+    setQuestion("");
   };
 
-  const createdPollId = useMemo(() => {
-    if (!receipt || !POLL_CREATED_EVENT) return null;
-    for (const log of receipt.logs) {
-      try {
-        const decoded = decodeEventLog({
-          abi: [POLL_CREATED_EVENT],
-          data: log.data,
-          topics: log.topics,
-        });
-        if (decoded.eventName === "PollCreated") {
-          const args = decoded.args as { pollID: bigint };
-          return Number(args.pollID);
-        }
-      } catch {
-        // log belongs to a different event, skip
-      }
-    }
-    return null;
-  }, [receipt]);
-
-  const isLoading = isPending || isConfirming;
-  const pollUrl =
-    typeof window !== "undefined" && createdPollId !== null
-      ? `${window.location.origin}/?poll=${createdPollId}`
+  const shareUrl =
+    created?.id != null && typeof window !== "undefined"
+      ? pollUrl(created.id)
       : null;
 
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = () => {
-    if (!pollUrl) return;
-    navigator.clipboard.writeText(pollUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    if (!shareUrl) return;
+    const ok = await copyText(shareUrl);
+    setCopyState(ok ? "copied" : "failed");
+    if (ok) setTimeout(() => setCopyState("idle"), 2000);
   };
 
-  const txError = writeError ?? receiptError;
-
   return (
-    <div className={styles.container}>
-      <div className={styles.sectionLabel}>New poll</div>
+    <form className={styles.container} onSubmit={handleCreate} noValidate>
+      <h2 className={styles.sectionLabel}>New poll</h2>
 
       <div className={styles.field}>
-        <label className={styles.label} htmlFor="poll-question">
+        <label className={styles.label} htmlFor={ids.question}>
           Question
         </label>
         <textarea
-          id="poll-question"
+          id={ids.question}
           className={styles.textarea}
           placeholder="What do you want to ask?"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           rows={3}
-          maxLength={200}
+          aria-describedby={ids.counter}
+          aria-invalid={tooLong}
         />
-        <span className={styles.charCount}>{question.length}/200</span>
+        <span
+          id={ids.counter}
+          className={`${styles.charCount} ${
+            tooLong ? styles.charCountOver : ""
+          }`}
+          aria-live="polite"
+        >
+          {bytes}/{MAX_QUESTION_BYTES}
+          <span className={styles.srOnly}> bytes used</span>
+        </span>
       </div>
+      {tooLong && (
+        <p className={styles.errorMsg} role="alert">
+          Too long — the limit is {MAX_QUESTION_BYTES} bytes (umlauts and emoji
+          count as 2–4).
+        </p>
+      )}
 
-      <div className={styles.field}>
-        <label className={styles.label}>Duration</label>
+      <fieldset className={styles.field}>
+        <legend className={styles.label} id={ids.duration}>
+          Duration
+        </legend>
         <div className={styles.durationGrid}>
           {DURATION_OPTIONS.map((opt) => (
             <button
               key={opt.value}
+              type="button"
               className={`${styles.durationBtn} ${
                 duration === opt.value ? styles.durationActive : ""
               }`}
               onClick={() => setDuration(opt.value)}
-              type="button"
               aria-pressed={duration === opt.value}
             >
               {opt.label}
             </button>
           ))}
         </div>
-      </div>
+      </fieldset>
 
       <div className={styles.field}>
         <button
@@ -129,64 +161,73 @@ export default function CreatePoll() {
           }`}
           onClick={() => setIsUnlisted(!isUnlisted)}
           aria-pressed={isUnlisted}
-          aria-label={
-            isUnlisted
-              ? "Switch to public poll"
-              : "Switch to unlisted poll"
-          }
         >
-          <span className={styles.toggleIcon}>
+          <span className={styles.toggleIcon} aria-hidden="true">
             {isUnlisted ? "🔒" : "🌐"}
           </span>
           <span className={styles.toggleText}>
             {isUnlisted
-              ? "Unlisted — only people with the link can see this"
-              : "Public — visible to everyone"}
+              ? "Unlisted — hidden from the feed, reachable by link. Not secret: all data is public on-chain."
+              : "Public — shown in the feed"}
           </span>
         </button>
       </div>
 
       <button
+        type="submit"
         className={styles.submitBtn}
-        onClick={handleCreate}
-        disabled={isLoading || !question.trim()}
-        aria-busy={isLoading}
+        disabled={!canSubmit}
+        aria-busy={tx.isBusy}
       >
-        {isPending
+        {tx.status === "signing"
           ? "Confirm in wallet…"
-          : isConfirming
-          ? "Creating…"
-          : "Create poll"}
+          : tx.status === "confirming"
+            ? "Creating…"
+            : "Create poll"}
       </button>
 
-      {txError && (
+      {tx.error && (
         <p className={styles.errorMsg} role="alert">
-          {txError.message.split("\n")[0]}
+          {tx.error}
         </p>
       )}
 
-      {isSuccess && createdPollId !== null && (
-        <div className={styles.successBox}>
+      {created && (
+        <div className={styles.successBox} role="status">
           <p className={styles.successMsg}>✓ Poll created</p>
-          {isUnlisted && pollUrl && (
+          {shareUrl && (
             <div className={styles.linkBox}>
-              <p className={styles.linkLabel}>Share this link:</p>
+              <p className={styles.linkLabel}>
+                {created.isUnlisted ? "Share this link:" : "Direct link:"}
+              </p>
               <div className={styles.linkRow}>
-                <code className={styles.linkCode}>{pollUrl}</code>
+                <input
+                  className={styles.linkCode}
+                  value={shareUrl}
+                  readOnly
+                  aria-label="Poll link"
+                  onFocus={(e) => e.currentTarget.select()}
+                />
                 <button
+                  type="button"
                   className={`${styles.copyBtn} ${
-                    copied ? styles.copyBtnSuccess : ""
+                    copyState === "copied" ? styles.copyBtnSuccess : ""
                   }`}
                   onClick={handleCopy}
-                  aria-label="Copy shareable link"
                 >
-                  {copied ? "✓ Copied" : "Copy"}
+                  {copyState === "copied" ? "✓ Copied" : "Copy"}
                 </button>
               </div>
+              {copyState === "failed" && (
+                <p className={styles.linkHint} role="alert">
+                  Couldn&apos;t copy automatically — select the link and copy it
+                  manually.
+                </p>
+              )}
             </div>
           )}
         </div>
       )}
-    </div>
+    </form>
   );
 }

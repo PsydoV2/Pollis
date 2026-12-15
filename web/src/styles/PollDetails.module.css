@@ -1,0 +1,211 @@
+/* Shared poll UI. Base = compact card in the feed; .large = single poll page. */
+
+.poll {
+  --q-size: 1.2rem;
+  --bar-h: 4px;
+  --stat-size: 0.78rem;
+  --gap: 1.25rem;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+  transition: border-color var(--transition);
+}
+
+.card:hover {
+  border-color: var(--border-strong);
+}
+
+.large {
+  --q-size: clamp(1.4rem, 3vw, 2rem);
+  --bar-h: 6px;
+  --stat-size: 0.85rem;
+  --gap: 2rem;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.large .meta {
+  margin-bottom: 1.25rem;
+}
+
+.status {
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.6rem;
+  border-radius: 100px;
+}
+
+.statusActive {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+
+.statusEnded {
+  background: #f0f0f0;
+  color: var(--text-secondary);
+}
+
+.unlistedBadge {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.pollId {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-weight: 400;
+  margin-left: auto;
+}
+
+a.pollId:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.question {
+  font-family: var(--font-display);
+  font-size: var(--q-size);
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin-bottom: var(--gap);
+  overflow-wrap: anywhere;
+}
+
+.bar {
+  height: var(--bar-h);
+  border-radius: 100px;
+  background: var(--border);
+  display: flex;
+  overflow: hidden;
+  margin-bottom: 0.6rem;
+}
+
+.barYes {
+  background: var(--yes);
+  transition: width 600ms ease;
+}
+
+.barNo {
+  background: var(--no);
+  transition: width 600ms ease;
+}
+
+.stats {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+  font-size: var(--stat-size);
+  font-weight: 500;
+}
+
+.large .stats {
+  margin-bottom: 2rem;
+}
+
+.statYes {
+  color: var(--yes);
+}
+
+.statNo {
+  color: var(--no);
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.large .actions {
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.voteBtn {
+  flex: 1;
+  padding: 0.6rem;
+  border-radius: var(--radius);
+  font-size: 0.82rem;
+  font-weight: 500;
+  border: 1px solid;
+  transition: all var(--transition);
+  letter-spacing: 0.02em;
+}
+
+.large .voteBtn {
+  padding: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.voteBtnYes {
+  background: var(--accent-light);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.voteBtnYes:hover:not(:disabled) {
+  background: var(--accent);
+  color: white;
+}
+
+.voteBtnNo {
+  background: var(--danger-light);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.voteBtnNo:hover:not(:disabled) {
+  background: var(--danger);
+  color: white;
+}
+
+.voteBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.votedMsg,
+.endedMsg {
+  font-size: 0.8rem;
+}
+
+.votedMsg {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.endedMsg {
+  color: var(--text-secondary);
+}
+
+.large .votedMsg,
+.large .endedMsg {
+  font-size: 0.85rem;
+  margin-bottom: 1.5rem;
+}
+
+.errorMsg {
+  font-size: 0.78rem;
+  color: var(--danger);
+  margin-top: 0.5rem;
+  line-height: 1.4;
+}
+
+.large .errorMsg {
+  font-size: 0.85rem;
+  margin: 0 0 1rem;
+}

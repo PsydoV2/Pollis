@@ -12,7 +12,7 @@
     "@metamask/sdk": "^0.34.0",
     "@rainbow-me/rainbowkit": "^2.2.10",
     "@tanstack/react-query": "^5.90.21",
-    "next": "^16.4.2",
+    "next": "^16.5.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "viem": "^2.47.1",
@@ -23,11 +23,12 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.3.5",
+    "eslint-config-next": "16.5.1",
     "typescript": "^5"
   },
   "overrides": {
-    "ws@^8.0.0": "^8.21.3",
-    "uuid": "^11.1.1"
+    "ws@^8.0.0": "^8.23.2",
+    "uuid": "^11.1.1",
+    "ws@^7.0.0": "^7.5.15"
   }
 }

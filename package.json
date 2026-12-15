@@ -22,7 +22,8 @@
     "compile": "npx hardhat compile",
     "deploy": "node scripts/deploy.mjs",
     "deploy:sepolia": "node scripts/deploy.mjs --network sepolia",
-    "deploy:mainnet": "node scripts/deploy.mjs --network mainnet"
+    "deploy:mainnet": "node scripts/deploy.mjs --network mainnet",
+    "export-abi": "npx hardhat compile && node scripts/export-abi.mjs"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-ethers": "^4.2.1",

@@ -1,0 +1,38 @@
+.banner {
+  background: #fdf6e3;
+  border-bottom: 1px solid #d4a017;
+  color: var(--text-primary);
+  font-size: 0.85rem;
+}
+
+.inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0.6rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.switchBtn {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--text-primary);
+  border-radius: var(--radius);
+  background: var(--text-primary);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: all var(--transition);
+}
+
+.switchBtn:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.switchBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
