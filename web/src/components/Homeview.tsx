@@ -1,9 +1,12 @@
 "use client";
 import CreatePoll from "@/components/CreatePoll";
 import PollList from "@/components/PollList";
+import { usePollisEvents } from "@/hooks/usePollisEvents";
 import styles from "../styles/page.module.css";
 
 export default function HomeView() {
+  usePollisEvents();
+
   return (
     <main className={styles.main}>
       <section className={styles.hero}>

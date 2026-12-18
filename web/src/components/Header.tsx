@@ -7,12 +7,14 @@ export default function Header() {
     <header className={styles.header}>
       <div className={styles.inner}>
         <div className={styles.brand}>
-          <span className={styles.logo}>𝕻</span>
+          <span className={styles.logo} aria-hidden="true">
+            𝕻
+          </span>
           <span className={styles.name}>Pollis</span>
         </div>
         <ConnectButton
           showBalance={false}
-          chainStatus="none"
+          chainStatus="icon"
           accountStatus="address"
         />
       </div>

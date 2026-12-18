@@ -1,4 +1,3 @@
-import Link from "next/link";
 import styles from "../styles/Footer.module.css";
 
 export default function Footer() {
@@ -10,22 +9,22 @@ export default function Footer() {
           Decentralized polling on Ethereum &copy; 2026 Sebastian Falter
         </span>
 
-        <Link
+        <a
           href="https://github.com/PsydoV2/Pollis"
           target="_blank"
           rel="noopener noreferrer"
           className={styles.link}
         >
           GitHub →
-        </Link>
-        <Link
+        </a>
+        <a
           href="https://sfalter.de"
           target="_blank"
           rel="noopener noreferrer"
           className={styles.link}
         >
           Profile →
-        </Link>
+        </a>
       </div>
     </footer>
   );

@@ -1,4 +1,5 @@
 .container {
+  display: block;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -19,6 +20,8 @@
 .field {
   margin-bottom: 1.25rem;
   position: relative;
+  border: none;
+  min-width: 0;
 }
 
 .label {
@@ -53,12 +56,34 @@
   color: var(--text-muted);
 }
 
+.textarea {
+  padding-bottom: 1.5rem;
+}
+
+.textarea[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
 .charCount {
   position: absolute;
   bottom: 0.5rem;
   right: 0.75rem;
   font-size: 0.7rem;
   color: var(--text-muted);
+}
+
+.charCountOver {
+  color: var(--danger);
+  font-weight: 500;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .durationGrid {
@@ -120,8 +145,6 @@
   text-align: center;
   font-weight: 500;
 }
-
-/* Append these to your existing CreatePoll.module.css */
 
 .toggleBtn {
   width: 100%;
@@ -191,8 +214,13 @@
 }
 
 .linkCode {
+  font-family: ui-monospace, monospace;
   font-size: 0.75rem;
   color: var(--text-primary);
+  background: transparent;
+  border: none;
+  outline: none;
+  min-width: 0;
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -227,4 +255,10 @@
   font-size: 0.78rem;
   color: var(--danger);
   line-height: 1.4;
+}
+
+@media (max-width: 768px) {
+  .container {
+    position: static;
+  }
 }
